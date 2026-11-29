@@ -1,0 +1,4 @@
+﻿variables,auc
+"base (monto, historial de la entidad, fin de año)",0.584
+base + dias_convocatoria (se conserva),0.584
+base + n_adjudicaciones (fuga: se descarta),0.654

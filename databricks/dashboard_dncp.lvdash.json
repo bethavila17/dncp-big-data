@@ -124,12 +124,69 @@
         "SELECT consulta, tiempo_1_s, tiempo_2_s, filas_resultado, resumen_plan\n",
         "FROM workspace.dncp.oro_rendimiento_consultas WHERE etapa = 'consulta'\n"
       ]
+    },
+    {
+      "name": "mod_kpi",
+      "displayName": "mod_kpi",
+      "queryLines": [
+        "SELECT ROUND(MAX(CASE WHEN modelo LIKE '%umbral%' THEN auc END), 3)          AS auc_modelo,\n",
+        "       ROUND(MAX(CASE WHEN modelo LIKE '%umbral%' THEN f1 END), 3)           AS f1_modelo,\n",
+        "       ROUND(100 * MAX(CASE WHEN modelo LIKE '%umbral%' THEN sensibilidad END), 1) AS sensibilidad_pct,\n",
+        "       ROUND(100 * MAX(CASE WHEN modelo LIKE 'línea base%' THEN exactitud END), 1)       AS exactitud_base_pct\n",
+        "FROM workspace.dncp.oro_modelo_resultados WHERE conjunto = 'prueba'\n"
+      ]
+    },
+    {
+      "name": "mod_resultados",
+      "displayName": "mod_resultados",
+      "queryLines": [
+        "SELECT modelo, conjunto, hiperparametros, auc, auc_pr, f1, precision, sensibilidad, exactitud, segundos\n",
+        "FROM workspace.dncp.oro_modelo_resultados WHERE conjunto <> 'validación'\n",
+        "ORDER BY conjunto, auc\n"
+      ]
+    },
+    {
+      "name": "mod_calibracion",
+      "displayName": "mod_calibracion",
+      "queryLines": [
+        "SELECT decil, '% real de oferta única' AS serie, pct_real AS valor FROM workspace.dncp.oro_modelo_calibracion\n",
+        "UNION ALL\n",
+        "SELECT decil, 'probabilidad media predicha' AS serie, prob_media AS valor FROM workspace.dncp.oro_modelo_calibracion\n"
+      ]
+    },
+    {
+      "name": "mod_errores_tipo",
+      "displayName": "mod_errores_tipo",
+      "queryLines": [
+        "SELECT grupo, '% real' AS serie, pct_real AS valor FROM workspace.dncp.oro_modelo_errores\n",
+        "WHERE dimension = 'tipo de entidad' AND llamados >= 200\n",
+        "UNION ALL\n",
+        "SELECT grupo, 'probabilidad media' AS serie, prob_media AS valor FROM workspace.dncp.oro_modelo_errores\n",
+        "WHERE dimension = 'tipo de entidad' AND llamados >= 200\n"
+      ]
+    },
+    {
+      "name": "mod_importancias",
+      "displayName": "mod_importancias",
+      "queryLines": [
+        "SELECT variable, ROUND(100 * importancia, 1) AS importancia_pct FROM workspace.dncp.oro_modelo_importancias\n"
+      ]
+    },
+    {
+      "name": "mod_nuevos",
+      "displayName": "mod_nuevos",
+      "queryLines": [
+        "SELECT entidad, modalidad, categoria, ROUND(100 * prob_oferta_unica, 1) AS prob_pct, nivel_alerta\n",
+        "FROM workspace.dncp.oro_predicciones_oferta_unica\n",
+        "WHERE conjunto = 'nuevos' AND oferta_unica_real IS NULL\n",
+        "ORDER BY prob_oferta_unica DESC LIMIT 25\n"
+      ]
     }
   ],
   "pages": [
     {
-      "name": "avance1",
-      "displayName": "Avance 1 · DNCP",
+      "name": "proyecto_dncp",
+      "displayName": "Proyecto final · DNCP",
       "pageType": "PAGE_TYPE_CANVAS",
       "layout": [
         {
@@ -153,7 +210,7 @@
             "name": "txt0002",
             "multilineTextboxSpec": {
               "lines": [
-                "Avance 1 · Pipeline en Databricks (bronce, plata, oro) · Datos OCDS del OCP Data Registry"
+                "Proyecto final · Pipeline en Databricks (bronce, plata, oro) y modelo con Spark MLlib · Datos OCDS del OCP Data Registry"
               ]
             }
           },
@@ -2392,6 +2449,912 @@
             "y": 59,
             "width": 6,
             "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "txt0032",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Modelo MLlib · ¿El llamado recibirá una sola oferta? (entrenado 2012-2023, prueba 2024-2025)"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 66,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi0033",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "mod_kpi",
+                  "fields": [
+                    {
+                      "name": "sum(auc_modelo)",
+                      "expression": "SUM(`auc_modelo`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(auc_modelo)",
+                  "displayName": "AUC"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "AUC del modelo final en la prueba"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 67,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi0034",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "mod_kpi",
+                  "fields": [
+                    {
+                      "name": "sum(f1_modelo)",
+                      "expression": "SUM(`f1_modelo`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(f1_modelo)",
+                  "displayName": "F1"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "F1 de la clase 'una sola oferta'"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 67,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi0035",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "mod_kpi",
+                  "fields": [
+                    {
+                      "name": "sum(sensibilidad_pct)",
+                      "expression": "SUM(`sensibilidad_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(sensibilidad_pct)",
+                  "displayName": "%"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "% de llamados con oferta única que el modelo detecta"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 67,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "bar0036",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "mod_calibracion",
+                  "fields": [
+                    {
+                      "name": "decil",
+                      "expression": "`decil`"
+                    },
+                    {
+                      "name": "sum(valor)",
+                      "expression": "SUM(`valor`)"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "decil",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Decil de probabilidad (1 = menor)",
+                  "axis": {
+                    "title": "Decil de probabilidad (1 = menor)"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(valor)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "%",
+                  "axis": {
+                    "title": "%"
+                  }
+                },
+                "label": {
+                  "show": true
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Serie"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Prueba: probabilidad predicha y % real por decil de riesgo"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 69,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar0037",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "mod_importancias",
+                  "fields": [
+                    {
+                      "name": "variable",
+                      "expression": "`variable`"
+                    },
+                    {
+                      "name": "sum(importancia_pct)",
+                      "expression": "SUM(`importancia_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(importancia_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Importancia %",
+                  "axis": {
+                    "title": "Importancia %"
+                  }
+                },
+                "y": {
+                  "fieldName": "variable",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Variable",
+                  "axis": {
+                    "title": "Variable"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Importancia de cada variable en el modelo (%)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 69,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar0038",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "mod_errores_tipo",
+                  "fields": [
+                    {
+                      "name": "grupo",
+                      "expression": "`grupo`"
+                    },
+                    {
+                      "name": "sum(valor)",
+                      "expression": "SUM(`valor`)"
+                    },
+                    {
+                      "name": "serie",
+                      "expression": "`serie`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(valor)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "%",
+                  "axis": {
+                    "title": "%"
+                  }
+                },
+                "y": {
+                  "fieldName": "grupo",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Tipo de entidad",
+                  "axis": {
+                    "title": "Tipo de entidad"
+                  }
+                },
+                "label": {
+                  "show": true
+                },
+                "color": {
+                  "fieldName": "serie",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Serie"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Prueba: % real y probabilidad media por tipo de entidad"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 75,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "tab0039",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "mod_nuevos",
+                  "fields": [
+                    {
+                      "name": "entidad",
+                      "expression": "`entidad`"
+                    },
+                    {
+                      "name": "modalidad",
+                      "expression": "`modalidad`"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "prob_pct",
+                      "expression": "`prob_pct`"
+                    },
+                    {
+                      "name": "nivel_alerta",
+                      "expression": "`nivel_alerta`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "allowHTMLByDefault": false,
+              "condensed": true,
+              "encodings": {
+                "columns": [
+                  {
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "string",
+                    "displayName": "entidad",
+                    "fieldName": "entidad",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "order": 100000,
+                    "preserveWhitespace": false,
+                    "title": "Entidad",
+                    "type": "string",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "string",
+                    "displayName": "modalidad",
+                    "fieldName": "modalidad",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "order": 100001,
+                    "preserveWhitespace": false,
+                    "title": "Modalidad",
+                    "type": "string",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "string",
+                    "displayName": "categoria",
+                    "fieldName": "categoria",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "order": 100002,
+                    "preserveWhitespace": false,
+                    "title": "Categoría",
+                    "type": "string",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "number",
+                    "displayName": "prob_pct",
+                    "fieldName": "prob_pct",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "numberFormat": "0,0.00",
+                    "order": 100003,
+                    "preserveWhitespace": false,
+                    "title": "Prob. %",
+                    "type": "float",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "string",
+                    "displayName": "nivel_alerta",
+                    "fieldName": "nivel_alerta",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "order": 100004,
+                    "preserveWhitespace": false,
+                    "title": "Alerta",
+                    "type": "string",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Llamados de 2026 sin ofertas aún, con mayor probabilidad de oferta única"
+              },
+              "invisibleColumns": [],
+              "itemsPerPage": 25,
+              "paginationSize": "default",
+              "withRowNumber": false
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 75,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "tab0040",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "mod_resultados",
+                  "fields": [
+                    {
+                      "name": "modelo",
+                      "expression": "`modelo`"
+                    },
+                    {
+                      "name": "conjunto",
+                      "expression": "`conjunto`"
+                    },
+                    {
+                      "name": "hiperparametros",
+                      "expression": "`hiperparametros`"
+                    },
+                    {
+                      "name": "auc",
+                      "expression": "`auc`"
+                    },
+                    {
+                      "name": "auc_pr",
+                      "expression": "`auc_pr`"
+                    },
+                    {
+                      "name": "f1",
+                      "expression": "`f1`"
+                    },
+                    {
+                      "name": "precision",
+                      "expression": "`precision`"
+                    },
+                    {
+                      "name": "sensibilidad",
+                      "expression": "`sensibilidad`"
+                    },
+                    {
+                      "name": "exactitud",
+                      "expression": "`exactitud`"
+                    },
+                    {
+                      "name": "segundos",
+                      "expression": "`segundos`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "allowHTMLByDefault": false,
+              "condensed": true,
+              "encodings": {
+                "columns": [
+                  {
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "string",
+                    "displayName": "modelo",
+                    "fieldName": "modelo",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "order": 100000,
+                    "preserveWhitespace": false,
+                    "title": "Modelo",
+                    "type": "string",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "string",
+                    "displayName": "conjunto",
+                    "fieldName": "conjunto",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "order": 100001,
+                    "preserveWhitespace": false,
+                    "title": "Conjunto",
+                    "type": "string",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "left",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "string",
+                    "displayName": "hiperparametros",
+                    "fieldName": "hiperparametros",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "order": 100002,
+                    "preserveWhitespace": false,
+                    "title": "Hiperparámetros",
+                    "type": "string",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "number",
+                    "displayName": "auc",
+                    "fieldName": "auc",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "numberFormat": "0,0.00",
+                    "order": 100003,
+                    "preserveWhitespace": false,
+                    "title": "AUC",
+                    "type": "float",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "number",
+                    "displayName": "auc_pr",
+                    "fieldName": "auc_pr",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "numberFormat": "0,0.00",
+                    "order": 100004,
+                    "preserveWhitespace": false,
+                    "title": "AUC-PR",
+                    "type": "float",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "number",
+                    "displayName": "f1",
+                    "fieldName": "f1",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "numberFormat": "0,0.00",
+                    "order": 100005,
+                    "preserveWhitespace": false,
+                    "title": "F1",
+                    "type": "float",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "number",
+                    "displayName": "precision",
+                    "fieldName": "precision",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "numberFormat": "0,0.00",
+                    "order": 100006,
+                    "preserveWhitespace": false,
+                    "title": "Precisión",
+                    "type": "float",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "number",
+                    "displayName": "sensibilidad",
+                    "fieldName": "sensibilidad",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "numberFormat": "0,0.00",
+                    "order": 100007,
+                    "preserveWhitespace": false,
+                    "title": "Sensibilidad",
+                    "type": "float",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "number",
+                    "displayName": "exactitud",
+                    "fieldName": "exactitud",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "numberFormat": "0,0.00",
+                    "order": 100008,
+                    "preserveWhitespace": false,
+                    "title": "Exactitud",
+                    "type": "float",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  },
+                  {
+                    "alignContent": "right",
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "displayAs": "number",
+                    "displayName": "segundos",
+                    "fieldName": "segundos",
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "numberFormat": "0,0.00",
+                    "order": 100009,
+                    "preserveWhitespace": false,
+                    "title": "Segundos",
+                    "type": "float",
+                    "useMonospaceFont": false,
+                    "visible": true
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Línea base y modelos: métricas en la prueba 2024-2025"
+              },
+              "invisibleColumns": [],
+              "itemsPerPage": 25,
+              "paginationSize": "default",
+              "withRowNumber": false
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 82,
+            "width": 6,
+            "height": 5
           }
         }
       ]

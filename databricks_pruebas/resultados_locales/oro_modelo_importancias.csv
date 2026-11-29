@@ -1,0 +1,14 @@
+﻿variable,importancia
+ent_tasa_unica_previa,0.3007
+tipo_compra,0.178
+modalidad_grupo,0.1359
+tipo_entidad,0.1175
+tasa_global_previa,0.0835
+log_monto,0.0638
+ent_llamados_previos_log,0.0577
+dias_convocatoria,0.0251
+mes,0.0208
+fin_de_anio,0.014
+financiamiento_externo,0.002
+sin_monto,0.0011
+sin_plazo,0.0

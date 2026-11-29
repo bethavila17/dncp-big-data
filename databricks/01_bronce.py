@@ -56,6 +56,7 @@ for anio in [a for a in ANIOS if f"{a}.jsonl.gz" not in archivos_crudos()]:
             os.remove(destino + ".parcial")
         print(f"Sin acceso a la fuente ({type(error).__name__}): subir los archivos al volumen desde la interfaz")
         break
+socket.setdefaulttimeout(None)   # el límite era solo para la descarga
 
 ARCHIVOS = archivos_crudos()
 MB = {f: round(os.path.getsize(f"{RUTA_CRUDOS}/{f}") / 1024**2, 1) for f in ARCHIVOS}

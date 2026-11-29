@@ -15,10 +15,13 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARPETA = os.path.join(RAIZ, "databricks")
 os.environ.setdefault("JAVA_TOOL_OPTIONS", "-Djava.security.manager=allow")
 os.environ.setdefault("DNCP_VOLUMEN_LOCAL", "C:/Users/betha/dncp_bigdata/prueba_volumen")
+os.environ.setdefault("DNCP_MODELOS_LOCAL", "C:/Users/betha/dncp_bigdata/modelos_local")
+os.environ.setdefault("MPLBACKEND", "Agg")   # los gráficos no abren ventanas
+CACHE_PLATA = "C:/Users/betha/dncp_bigdata/cache_plata_procesos.parquet"   # para probar 04 sin rehacer 01 y 02
 
 from pyspark.sql import SparkSession  # noqa: E402
 
-NOTEBOOKS = {"01": "01_bronce.py", "02": "02_plata.py", "03": "03_oro_y_rendimiento.py"}
+NOTEBOOKS = {"01": "01_bronce.py", "02": "02_plata.py", "03": "03_oro_y_rendimiento.py", "04": "04_modelo_mllib.py"}
 
 
 def celdas(ruta):
@@ -74,8 +77,17 @@ def main():
         if clave == "dash":
             probar_dashboard(spark)
             continue
+        vistas = entorno.setdefault("_VISTAS_LOCALES", set())
+        if clave == "04" and "plata_procesos" not in vistas and os.path.exists(CACHE_PLATA):
+            spark.read.parquet(CACHE_PLATA).createOrReplaceTempView("plata_procesos")
+            vistas.add("plata_procesos")
+            print("plata_procesos leída de la caché local", CACHE_PLATA)
         print(f"\n==================== {NOTEBOOKS[clave]} ====================")
         ejecutar(os.path.join(CARPETA, NOTEBOOKS[clave]), entorno)
+        if clave == "02":
+            import pyarrow.parquet as pq
+            pq.write_table(spark.table("plata_procesos").toArrow(), CACHE_PLATA)
+            print("plata_procesos guardada en la caché local", CACHE_PLATA)
     exportar(spark, entorno.get("_VISTAS_LOCALES", set()))
     print("\nTODOS LOS NOTEBOOKS SE EJECUTARON SIN ERRORES")
 
@@ -85,7 +97,8 @@ def exportar(spark, vistas):
     destino = os.path.join(RAIZ, "databricks_pruebas", "resultados_locales")
     os.makedirs(destino, exist_ok=True)
     for nombre in sorted(vistas):
-        if nombre.startswith(("oro_", "plata_calidad", "bronce_control", "cuarentena_procesos")):
+        if nombre.startswith(("oro_", "plata_calidad", "bronce_control", "cuarentena_procesos")) \
+                and nombre != "oro_modelo_dataset":
             df = spark.table(nombre)
             if "plan" in df.columns:
                 df = df.drop("plan")

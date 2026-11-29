@@ -84,3 +84,44 @@ FROM workspace.dncp.oro_rendimiento_optimizaciones ORDER BY optimizacion;
 SELECT consulta, tiempo_1_s, tiempo_2_s, filas_resultado, resumen_plan
 FROM workspace.dncp.oro_rendimiento_consultas WHERE etapa = 'consulta';
 
+-- Dataset: mod_kpi
+--   counter: AUC del modelo final en la prueba
+--   counter: F1 de la clase 'una sola oferta'
+--   counter: % de llamados con oferta única que el modelo detecta
+SELECT ROUND(MAX(CASE WHEN modelo LIKE '%umbral%' THEN auc END), 3)          AS auc_modelo,
+       ROUND(MAX(CASE WHEN modelo LIKE '%umbral%' THEN f1 END), 3)           AS f1_modelo,
+       ROUND(100 * MAX(CASE WHEN modelo LIKE '%umbral%' THEN sensibilidad END), 1) AS sensibilidad_pct,
+       ROUND(100 * MAX(CASE WHEN modelo LIKE 'línea base%' THEN exactitud END), 1)       AS exactitud_base_pct
+FROM workspace.dncp.oro_modelo_resultados WHERE conjunto = 'prueba';
+
+-- Dataset: mod_resultados
+--   table: Línea base y modelos: métricas en la prueba 2024-2025
+SELECT modelo, conjunto, hiperparametros, auc, auc_pr, f1, precision, sensibilidad, exactitud, segundos
+FROM workspace.dncp.oro_modelo_resultados WHERE conjunto <> 'validación'
+ORDER BY conjunto, auc;
+
+-- Dataset: mod_calibracion
+--   bar: Prueba: probabilidad predicha y % real por decil de riesgo
+SELECT decil, '% real de oferta única' AS serie, pct_real AS valor FROM workspace.dncp.oro_modelo_calibracion
+UNION ALL
+SELECT decil, 'probabilidad media predicha' AS serie, prob_media AS valor FROM workspace.dncp.oro_modelo_calibracion;
+
+-- Dataset: mod_errores_tipo
+--   bar: Prueba: % real y probabilidad media por tipo de entidad
+SELECT grupo, '% real' AS serie, pct_real AS valor FROM workspace.dncp.oro_modelo_errores
+WHERE dimension = 'tipo de entidad' AND llamados >= 200
+UNION ALL
+SELECT grupo, 'probabilidad media' AS serie, prob_media AS valor FROM workspace.dncp.oro_modelo_errores
+WHERE dimension = 'tipo de entidad' AND llamados >= 200;
+
+-- Dataset: mod_importancias
+--   bar: Importancia de cada variable en el modelo (%)
+SELECT variable, ROUND(100 * importancia, 1) AS importancia_pct FROM workspace.dncp.oro_modelo_importancias;
+
+-- Dataset: mod_nuevos
+--   table: Llamados de 2026 sin ofertas aún, con mayor probabilidad de oferta única
+SELECT entidad, modalidad, categoria, ROUND(100 * prob_oferta_unica, 1) AS prob_pct, nivel_alerta
+FROM workspace.dncp.oro_predicciones_oferta_unica
+WHERE conjunto = 'nuevos' AND oferta_unica_real IS NULL
+ORDER BY prob_oferta_unica DESC LIMIT 25;
+

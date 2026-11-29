@@ -8,7 +8,10 @@ Responde las 7 preguntas de la propuesta sobre el histórico OCDS de la DNCP (20
 
 **Entregables:**
 - Tarea 1: `Tarea 1 - desarrollo DNCP.docx` (la propuesta original con el desarrollo agregado al final).
-- Proyecto final, Avance 1 (Databricks): carpeta `databricks/` (notebooks bronce, plata y oro, y dashboard).
+- Proyecto final (Databricks): carpeta `databricks/`. Avance 1: notebooks 01 a 03 (bronce, plata, oro) y dashboard.
+  Entrega final: `04_modelo_mllib` (¿el llamado recibirá una sola oferta? clasificación con Spark MLlib, partición
+  por fecha, línea base, regresión logística y bosque aleatorio con validación cruzada, MLflow y tabla de
+  predicciones) y `05_trabajo_programado` (el pipeline como trabajo de Databricks).
 **Verificación:** 29 de 29 comparaciones OK en el histórico completo (`resultados/full/verificacion.csv`).
 
 | Pregunta | Cálculo | Comprobación |
@@ -43,7 +46,7 @@ informe/
 logs/                     salida de la última ejecución de cada paso
 colab/
   tarea1_bigdata_dncp_colab.ipynb   pipeline completo con Hadoop, Hive, HBase, Spark y Elasticsearch reales
-databricks/                Avance 1 en Databricks: notebooks bronce, plata y oro, y dashboard
+databricks/                Databricks: notebooks 00 a 05 (bronce, plata, oro, modelo MLlib, trabajo) y dashboard
 databricks_pruebas/        prueba local de los notebooks de Databricks (no se sube a Databricks)
 resultados/<alcance>/<herramienta>/*.csv   exportables
 resultados/<alcance>/verificacion.csv      estado de cada comparación
@@ -84,11 +87,12 @@ Subir `colab/tarea1_bigdata_dncp_colab.ipynb` a Colab y ejecutar todas las celda
 Hadoop 3.3.6 (HDFS + MapReduce), Hive 3.1.3, HBase 2.5.10, Spark 3.5 y Elasticsearch 9.5.1, carga los datos
 en HDFS y corre los mismos scripts. Al final descarga `resultados_<alcance>.zip` con la verificación.
 
-## Ejecución en Databricks (Avance 1)
+## Ejecución en Databricks
 
 Subir los 16 archivos anuales (`2011.jsonl.gz` a `2026.jsonl.gz`) al volumen `workspace.dncp.crudos`,
-importar los notebooks de `databricks/` en una misma carpeta y ejecutar `01_bronce`, `02_plata` y
-`03_oro_y_rendimiento` en ese orden con cómputo serverless. El dashboard se importa desde
+importar los notebooks de `databricks/` en una misma carpeta y ejecutar `01_bronce`, `02_plata`,
+`03_oro_y_rendimiento` y `04_modelo_mllib` en ese orden con cómputo serverless (o crear el trabajo con
+`05_trabajo_programado`). El dashboard se importa desde
 `databricks/dashboard_dncp.lvdash.json` (Dashboards › Import dashboard from file).
 
 Los scripts del notebook son los mismos que se ejecutaron y verificaron localmente, pero las celdas de

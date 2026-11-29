@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # 00 · Configuración
 # MAGIC
-# MAGIC **Proyecto final · Contrataciones públicas de la DNCP · Avance 1: pipeline en Databricks**
+# MAGIC **Proyecto final · Contrataciones públicas de la DNCP · Pipeline en Databricks y modelo con Spark MLlib**
 # MAGIC Bethania Avila, Arturo Fernandez, Gustavo Bogado
 # MAGIC
 # MAGIC Los demás notebooks lo ejecutan con `%run ./00_config`; no hace falta abrirlo. Sigue la estructura del
